@@ -11,19 +11,27 @@ env:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: 'true'
 
-      - name: Prepare dependencies (Xcode)
+      - name: Prepare dependencies (Xcode 26.3 / iOS SDK 26.2)
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.3.0.app
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          echo "=== Xcode ==="
+          xcodebuild -version
+          echo "=== iOS SDK ==="
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos --show-sdk-build-version
+          test "$(xcodebuild -version | awk '/Xcode/ {print $2}')" = "26.3"
+          test "$(xcrun --sdk iphoneos --show-sdk-version)" = "26.2"
+          test "$(xcrun --sdk iphoneos --show-sdk-build-version)" = "23C57"
 
       - name: Build
-        run: | 
+        run: |
           make
 
       - name: Create Release
