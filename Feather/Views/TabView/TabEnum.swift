@@ -7,6 +7,7 @@ import SwiftUI
 import NimbleViews
 
 enum TabEnum: String, CaseIterable, Hashable {
+	case files
 	case sources
 	case library
 	case settings
@@ -14,6 +15,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 
 	var title: String {
 		switch self {
+		case .files: return .localized("文件")
 		case .sources: return .localized("软件源")
 		case .library: return .localized("签名")
 		case .settings: return .localized("设置")
@@ -23,6 +25,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 
 	var icon: String {
 		switch self {
+		case .files: return "folder"
 		case .sources: return "square.stack.3d.up"
 		case .library: return "pencil.circle.fill"
 		case .settings: return "pencil.circle.fill"
@@ -33,6 +36,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 	@ViewBuilder
 	static func view(for tab: TabEnum) -> some View {
 		switch tab {
+		case .files: FilesView()
 		case .sources: SourcesView()
 		case .library: LibraryView()
 		case .settings: SettingsView()
@@ -41,7 +45,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 	}
 
 	static var defaultTabs: [TabEnum] {
-		[.sources, .library, .settings]
+		[.files, .sources, .library, .settings]
 	}
 
 	static var customizableTabs: [TabEnum] {
