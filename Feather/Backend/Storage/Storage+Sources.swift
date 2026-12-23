@@ -96,6 +96,7 @@ extension Storage {
 	}
 
 	func deleteSource(for source: AltSource) {
+		guard source.sourceURL?.absoluteString != "https://sign.iggos.cn/appstore" else { return }
 		context.delete(source)
 		saveContext()
 	}
