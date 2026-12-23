@@ -1,8 +1,6 @@
 //
 //  TabEnum.swift
-//  feather
-//
-//  Created by samara on 22.03.2025.
+//  signly
 //
 
 import SwiftUI
@@ -13,25 +11,25 @@ enum TabEnum: String, CaseIterable, Hashable {
 	case library
 	case settings
 	case certificates
-	
+
 	var title: String {
 		switch self {
-		case .sources:     	return .localized("Sources")
-		case .library: 		return .localized("Library")
-		case .settings: 	return .localized("Settings")
-		case .certificates:	return .localized("Certificates")
+		case .sources: return .localized("软件源")
+		case .library: return .localized("签名")
+		case .settings: return .localized("设置")
+		case .certificates: return .localized("证书")
 		}
 	}
-	
+
 	var icon: String {
 		switch self {
-		case .sources: 		return "globe.desk"
-		case .library: 		return "square.grid.2x2"
-		case .settings: 	return "gearshape.2"
+		case .sources: return "square.stack.3d.up"
+		case .library: return "pencil.circle.fill"
+		case .settings: return "pencil.circle.fill"
 		case .certificates: return "person.text.rectangle"
 		}
 	}
-	
+
 	@ViewBuilder
 	static func view(for tab: TabEnum) -> some View {
 		switch tab {
@@ -41,18 +39,12 @@ enum TabEnum: String, CaseIterable, Hashable {
 		case .certificates: NBNavigationView(.localized("Certificates")) { CertificatesView() }
 		}
 	}
-	
+
 	static var defaultTabs: [TabEnum] {
-		return [
-			.sources,
-			.library,
-			.settings
-		]
+		[.sources, .library, .settings]
 	}
-	
+
 	static var customizableTabs: [TabEnum] {
-		return [
-			.certificates
-		]
+		[.certificates]
 	}
 }
