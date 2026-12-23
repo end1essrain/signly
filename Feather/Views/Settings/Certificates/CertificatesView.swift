@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Foundation
 import NimbleViews
 
 // MARK: - View
@@ -187,7 +188,7 @@ extension CertificatesView {
 			let (data, response) = try await URLSession.shared.data(for: request)
 			guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
 				let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-				let payload = json["data"] as? [String: Any], let accounts = payload["accounts"] as? [[String: Any]] else {
+				let payload = json["data"] as? [String: Any], let accounts = payload["accounts"] as? [[String: Any]], (json["code"] as? Int ?? (json["code"] as? NSNumber)?.intValue ?? 1) == 1 else {
 				throw NSError(domain: "SignlyRemote", code: 1, userInfo: [NSLocalizedDescriptionKey: "代理响应无效或请求失败。"])
 			}
 			var found: [(name: String, p12: Data, provision: Data, password: String)] = []
@@ -195,7 +196,7 @@ extension CertificatesView {
 				guard let cert = account["certificate"] as? [String: Any],
 					let p12String = cert["p12"] as? String, let p12 = Data(base64Encoded: p12String),
 					let profileString = cert["mobileprovision"] as? String, let profile = Data(base64Encoded: profileString) else { continue }
-				let name = (account["account"] as? String) ?? "远程证书"
+				let name = "账号\(found.count + 1)"
 				if let state = cert["state"] as? Bool, !state { continue }
 				if let status = cert["status"] as? String, status != "normal" { continue }
 				found.append((name, p12, profile, (cert["p12_password"] as? String) ?? "1"))
