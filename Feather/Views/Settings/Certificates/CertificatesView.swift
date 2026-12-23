@@ -89,7 +89,7 @@ struct CertificatesView: View {
 			if _remoteItems.count > 1 { Button("全部导入") { let items = _remoteItems; _remoteItems = []; Task { for item in items { await _importRemote(item) } } } }
 			Button("取消", role: .cancel) { _remoteItems = [] }
 		} message: {
-			Text("请选择需要导入的证书账号 账号1 账号2 或全部导入")
+			Text("检测到两个账号均有证书\n请选择要导入的证书\n两个账号的证书相互独立")
 		}
 		.alert("远程获取失败", isPresented: Binding(get: { _remoteError != nil }, set: { if !$0 { _remoteError = nil } })) {
 			Button("好", role: .cancel) { _remoteError = nil }
