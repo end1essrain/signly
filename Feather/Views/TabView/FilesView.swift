@@ -228,6 +228,10 @@ private struct FilesDirectoryView: View {
                             importIPAIntoLibrary(url)
                             actionTarget = nil
                         }
+                        Button("解压", systemImage: "archivebox") {
+                            extractArchive(url)
+                            actionTarget = nil
+                        }
                     }
                 }
                 Button("选择", systemImage: "checkmark.circle") {
@@ -345,8 +349,16 @@ private struct FilesDirectoryView: View {
             Button("压缩", systemImage: "archivebox") {
                 createArchive(for: [url], archiveName: url.lastPathComponent + ".zip")
             }
+            if url.pathExtension.lowercased() == "ipa" {
+                Button("导入应用", systemImage: "square.and.arrow.down") {
+                    importIPAIntoLibrary(url)
+                }
+            }
             if url.pathExtension.lowercased() == "zip" {
                 Button("解压", systemImage: "archivebox") { extractArchive(url) }
+            }
+            Button("预览", systemImage: "eye") {
+                previewURL = url
             }
             Button("重命名", systemImage: "pencil") {
                 renameTarget = url
