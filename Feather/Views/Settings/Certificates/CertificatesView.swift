@@ -82,7 +82,7 @@ struct CertificatesView: View {
 				.presentationDetents([.medium])
 		}
 		.confirmationDialog("选择要导入的证书", isPresented: Binding(get: { !_remoteItems.isEmpty }, set: { if !$0 { _remoteItems = [] } })) {
-			ForEach(_remoteItems.indices, id: \\.self) { index in
+			ForEach(_remoteItems.indices, id: \.self) { index in
 				Button(_remoteItems[index].name) { let item = _remoteItems[index]; _remoteItems = []; Task { await _importRemote(item) } }
 			}
 			if _remoteItems.count > 1 { Button("全部导入") { let items = _remoteItems; _remoteItems = []; Task { for item in items { await _importRemote(item) } } } }
@@ -195,7 +195,9 @@ extension CertificatesView {
 				guard let cert = account["certificate"] as? [String: Any],
 					let p12String = cert["p12"] as? String, let p12 = Data(base64Encoded: p12String),
 					let profileString = cert["mobileprovision"] as? String, let profile = Data(base64Encoded: profileString) else { continue }
-				let name = (cert["name"] as? String) ?? ((account["account"] as? String) ?? "远程证书")
+				let name = (account["account"] as? String) ?? "远程证书"
+				if let state = cert["state"] as? Bool, !state { continue }
+				if let status = cert["status"] as? String, status != "normal" { continue }
 				found.append((name, p12, profile, (cert["p12_password"] as? String) ?? "1"))
 			}
 			guard !found.isEmpty else { throw NSError(domain: "SignlyRemote", code: 2, userInfo: [NSLocalizedDescriptionKey: "两个账号都没有可用证书。"]) }
