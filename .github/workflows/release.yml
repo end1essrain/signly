@@ -11,6 +11,10 @@ on:
 env:
   VERSION: ${{ github.ref_name }}
 
+concurrency:
+  group: signly-release-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
