@@ -85,6 +85,7 @@ private struct FilesDirectoryView: View {
                         }
                     }
                     .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
                 }
             }
         }
