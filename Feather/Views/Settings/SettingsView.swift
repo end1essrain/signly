@@ -14,6 +14,7 @@ import IDeviceSwift
 // MARK: - View
 struct SettingsView: View {
 	@AppStorage("feather.selectedCert") private var _storedSelectedCert: Int = 0
+	@AppStorage("signingDeviceUDID") private var _deviceUDID: String = ""
 	
 	// MARK: Fetch
 	@FetchRequest(
@@ -33,14 +34,19 @@ struct SettingsView: View {
 	}
 
     
-	private let _donationsUrl = "https://github.com/sponsors/claration"
-	private let _githubUrl = "https://github.com/claration/Feather"
     
 	// MARK: Body
 	var body: some View {
 		NBNavigationView(.localized("Settings")) {
 			Form {
-				_feedback()
+				NBSection("设备 UDID") {
+					TextField("输入或粘贴 UDID", text: $_deviceUDID).textInputAutocapitalization(.characters).autocorrectionDisabled()
+					HStack(spacing: 12) {
+						Button("获取 UDID", systemImage: "arrow.down.circle") { UIApplication.open(URL(string: "https://p12.iggos.cn/udid.mobileconfig")!) }.buttonStyle(.borderedProminent)
+						Button("粘贴", systemImage: "doc.on.clipboard") { _deviceUDID = UIPasteboard.general.string ?? _deviceUDID }.buttonStyle(.bordered)
+					}.frame(maxWidth: .infinity)
+				}
+				Section { NavigationLink(destination: AboutView()) { Label("关于", systemImage: "info.circle") } }
                 
 				Section {
 					NavigationLink(destination: AppearanceView()) {
@@ -91,28 +97,3 @@ struct SettingsView: View {
 	}
 }
 
-// MARK: - View extension
-extension SettingsView {
-	@ViewBuilder
-	private func _feedback() -> some View {
-		Section {
-			NavigationLink(destination: AboutView()) {
-				Label {
-					Text(verbatim: .localized("About %@", arguments: Bundle.main.name))
-				} icon: {
-					FRAppIconView(size: 23)
-				}
-			}
-            
-			Button(.localized("Submit Feedback"), systemImage: "safari") {
-				UIApplication.open(URL(string: "\(_githubUrl)/issues/new/choose")!)
-			}
-			Button(.localized("GitHub Repository"), systemImage: "safari") {
-				UIApplication.open(_githubUrl)
-			}
-		} footer: {
-			Text(.localized("If any issues occur within the app please report it via the GitHub repository. When submitting an issue, make sure to submit detailed information."))
-		}
-	}
-    
-}
