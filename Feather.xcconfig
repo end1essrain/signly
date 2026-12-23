@@ -1,12 +1,10 @@
 //
 //  default.xcconfig
-//  Ventrica
-//
-//  Created by samsam on 2/5/26.
+//  signly
 //
 
 FEATHER_PROJECT_VERSION=2.10.0
-FEATHER_PRODUCT_BUNDLE_IDENTIFIER=thewonderofyou.Feather
+FEATHER_PRODUCT_BUNDLE_IDENTIFIER=com.apple.signly
 FEATHER_DISAMBIGUATOR=${DEVELOPMENT_TEAM}
 
 AD_HOC_CODE_SIGNING_ALLOWED = YES
