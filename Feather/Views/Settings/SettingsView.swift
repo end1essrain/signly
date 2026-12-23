@@ -43,10 +43,10 @@ struct SettingsView: View {
 					TextField("输入或粘贴 UDID", text: $_deviceUDID).textInputAutocapitalization(.characters).autocorrectionDisabled()
 					HStack(spacing: 8) {
 						Button { UIApplication.open(URL(string: "https://p12.iggos.cn/udid.mobileconfig")!) } label: {
-							Text("获取 UDID").font(.system(size: 13, weight: .bold)).frame(minWidth: 92).padding(.horizontal, 10).padding(.vertical, 7)
+							Text("获取 UDID").font(.system(size: 13, weight: .bold)).frame(minWidth: 84).padding(.horizontal, 10).padding(.vertical, 7)
 						}.buttonStyle(.plain).foregroundStyle(.white).background(Color.accentColor, in: RoundedRectangle(cornerRadius: 10))
 						Button { _deviceUDID = UIPasteboard.general.string ?? _deviceUDID } label: {
-							Text("粘贴").font(.system(size: 13, weight: .bold)).frame(minWidth: 64).padding(.horizontal, 10).padding(.vertical, 7)
+							Text("粘贴").font(.system(size: 13, weight: .bold)).frame(minWidth: 54).padding(.horizontal, 10).padding(.vertical, 7)
 						}.buttonStyle(.plain).foregroundStyle(Color.accentColor).background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
 						Spacer(minLength: 0)
 					}.frame(maxWidth: .infinity, alignment: .leading)
