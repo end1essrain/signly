@@ -802,7 +802,7 @@ private struct SignlyDocumentPicker: UIViewControllerRepresentable {
         }
 
         func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-            onPick([])
+            // Match APP: cancellation is not a completed import operation.
         }
     }
 }
