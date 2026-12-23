@@ -207,7 +207,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 		guard let url = URL(string: "https://sign.iggos.cn/appstore"),
 			!Storage.shared.sourceExists(url.absoluteString) else { return }
 		Storage.shared.addSource(url, name: "sign.iggos.cn", identifier: url.absoluteString) { error in
-			if let error { Logger.misc.error("Failed to add built-in source: \\(error.localizedDescription)") }
+			if let error { Logger.misc.error("Failed to add built-in source: \(error.localizedDescription)") }
 		}
 	}
 
