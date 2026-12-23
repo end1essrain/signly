@@ -90,15 +90,16 @@ struct SourcesView: View {
 				}
 			}
 			.toolbar {
-				NBToolbarButton(
-					systemImage: "plus",
-					style: .icon,
-					placement: .topBarTrailing,
-					isDisabled: _addingSourceLoading
-				) {
-					_isAddingPresenting = true
+				ToolbarItem(placement: .topBarTrailing) {
+					Button {
+						_isAddingPresenting = true
+					} label: {
+						Image(systemName: "plus")
+							.font(.system(size: 18, weight: .bold))
+					}
+					.disabled(_addingSourceLoading)
+					.accessibilityLabel(.localized("Add Source"))
 				}
-				.font(.system(size: 18, weight: .bold))
 			}
 			.refreshable {
 				await viewModel.fetchSources(_sources, refresh: true)
