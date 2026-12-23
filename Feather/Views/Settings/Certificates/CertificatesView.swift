@@ -13,6 +13,9 @@ struct CertificatesView: View {
 	@AppStorage("feather.selectedCert") private var _storedSelectedCert: Int = 0
 	
 	@State private var _isAddingPresenting = false
+	@State private var _isFetchingRemote = false
+	@State private var _remoteItems: [(name: String, p12: Data, provision: Data, password: String)] = []
+	@State private var _remoteError: String?
 	@State private var _isRenamingPresenting = false
 	@State private var _isSelectedInfoPresenting: CertificatePair?
 	@State private var _certToRename: CertificatePair?
@@ -62,12 +65,12 @@ struct CertificatesView: View {
 		}
 		.toolbar {
 			if _bindingSelectedCert == nil {
-				NBToolbarButton(
-					systemImage: "plus",
-					style: .icon,
-					placement: .topBarTrailing
-				) {
-					_isAddingPresenting = true
+				Menu {
+					Button("本地导入", systemImage: "key.horizontal") { _isAddingPresenting = true }
+					Button("远程获取证书", systemImage: "icloud.and.arrow.down") { Task { await _fetchRemoteCertificates() } }
+						.disabled(_isFetchingRemote)
+				} label: {
+					Image(systemName: "plus").font(.system(size: 18, weight: .bold))
 				}
 			}
 		}
@@ -78,6 +81,16 @@ struct CertificatesView: View {
 			CertificatesAddView()
 				.presentationDetents([.medium])
 		}
+		.confirmationDialog("选择要导入的证书", isPresented: Binding(get: { !_remoteItems.isEmpty }, set: { if !$0 { _remoteItems = [] } })) {
+			ForEach(_remoteItems.indices, id: \\.self) { index in
+				Button(_remoteItems[index].name) { let item = _remoteItems[index]; _remoteItems = []; Task { await _importRemote(item) } }
+			}
+			if _remoteItems.count > 1 { Button("全部导入") { let items = _remoteItems; _remoteItems = []; Task { for item in items { await _importRemote(item) } } } }
+			Button("取消", role: .cancel) { _remoteItems = [] }
+		}
+		.alert("远程获取失败", isPresented: Binding(get: { _remoteError != nil }, set: { if !$0 { _remoteError = nil } })) {
+			Button("好", role: .cancel) { _remoteError = nil }
+		} message: { Text(_remoteError ?? "") }
 		.alert(.localized("Change Nickname"), isPresented: $_isRenamingPresenting, presenting: _certToRename) { cert in
 			TextField(.localized("Nickname"), text: $_newNickname)
 			Button(.localized("Cancel"), role: .cancel) { }
@@ -154,5 +167,53 @@ extension CertificatesView {
 		Button(.localized("Check Revokage"), systemImage: "person.text.rectangle") {
 			Storage.shared.revokagedCertificate(for: cert)
 		}
+	}
+}
+
+extension CertificatesView {
+	private func _fetchRemoteCertificates() async {
+		guard !_isFetchingRemote else { return }
+		_isFetchingRemote = true
+		defer { _isFetchingRemote = false }
+		let udid = UserDefaults.standard.string(forKey: "signingDeviceUDID") ?? ""
+		guard !udid.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { _remoteError = "请先在设置中填写设备 UDID。"; return }
+		do {
+			let url = URL(string: "https://cert-api-proxy.hongchadaren.workers.dev/")!
+			var request = URLRequest(url: url)
+			request.httpMethod = "POST"
+			request.timeoutInterval = 60
+			request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+			request.httpBody = try JSONSerialization.data(withJSONObject: ["udid": udid])
+			let (data, response) = try await URLSession.shared.data(for: request)
+			guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+				let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+				let payload = json["data"] as? [String: Any], let accounts = payload["accounts"] as? [[String: Any]] else {
+				throw NSError(domain: "SignlyRemote", code: 1, userInfo: [NSLocalizedDescriptionKey: "代理响应无效或请求失败。"])
+			}
+			var found: [(name: String, p12: Data, provision: Data, password: String)] = []
+			for account in accounts where (account["available"] as? Bool) == true {
+				guard let cert = account["certificate"] as? [String: Any],
+					let p12String = cert["p12"] as? String, let p12 = Data(base64Encoded: p12String),
+					let profileString = cert["mobileprovision"] as? String, let profile = Data(base64Encoded: profileString) else { continue }
+				let name = (cert["name"] as? String) ?? ((account["account"] as? String) ?? "远程证书")
+				found.append((name, p12, profile, (cert["p12_password"] as? String) ?? "1"))
+			}
+			guard !found.isEmpty else { throw NSError(domain: "SignlyRemote", code: 2, userInfo: [NSLocalizedDescriptionKey: "两个账号都没有可用证书。"]) }
+			if found.count == 1 { await _importRemote(found[0]) } else { _remoteItems = found }
+		} catch { _remoteError = error.localizedDescription }
+	}
+	private func _importRemote(_ item: (name: String, p12: Data, provision: Data, password: String)) async {
+		let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+		let p12URL = dir.appendingPathComponent("remote.p12")
+		let provisionURL = dir.appendingPathComponent("remote.mobileprovision")
+		do {
+			try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+			try item.p12.write(to: p12URL)
+			try item.provision.write(to: provisionURL)
+			let handler = CertificateFileHandler(key: p12URL, provision: provisionURL, password: item.password, nickname: item.name, isDefault: false)
+			try await handler.copy()
+			try await handler.addToDatabase()
+			try? FileManager.default.removeItem(at: dir)
+		} catch { _remoteError = error.localizedDescription; try? FileManager.default.removeItem(at: dir) }
 	}
 }
