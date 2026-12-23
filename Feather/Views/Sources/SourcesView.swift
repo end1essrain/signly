@@ -98,6 +98,7 @@ struct SourcesView: View {
 				) {
 					_isAddingPresenting = true
 				}
+				.font(.system(size: 18, weight: .bold))
 			}
 			.refreshable {
 				await viewModel.fetchSources(_sources, refresh: true)
