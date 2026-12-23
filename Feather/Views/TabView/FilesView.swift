@@ -34,7 +34,7 @@ private struct FilesDirectoryView: View {
     var body: some View {
         List {
             if filteredItems.isEmpty {
-                ContentUnavailableView(searchText.isEmpty ? "文件夹为空" : "没有找到文件", systemImage: "folder")
+                Text(searchText.isEmpty ? "文件夹为空" : "没有找到文件").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 32)
             }
             ForEach(filteredItems, id: \.path) { url in
                 let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
