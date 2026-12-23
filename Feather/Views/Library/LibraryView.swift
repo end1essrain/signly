@@ -162,6 +162,7 @@ struct LibraryView: View {
 							}
 						} label: {
 							Image(systemName: _isUpdateCheckCompleteVisible ? "checkmark.circle.fill" : "arrow.triangle.2.circlepath")
+								.font(.system(size: 18, weight: .bold))
 								.rotationEffect(.degrees(_updateCheckRotation))
 								.animation(
 									updateManager.isChecking
@@ -181,6 +182,7 @@ struct LibraryView: View {
 					) {
 						_importActions()
 					}
+					.font(.system(size: 18, weight: .bold))
 				}
 			}
 			.environment(\.editMode, $_editMode)
