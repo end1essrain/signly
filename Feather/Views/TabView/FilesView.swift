@@ -223,6 +223,12 @@ private struct FilesDirectoryView: View {
                         previewURL = url
                     }
                     ShareLink(item: url) { Label("分享", systemImage: "square.and.arrow.up") }
+                    if url.pathExtension.lowercased() == "ipa" {
+                        Button("导入应用", systemImage: "square.and.arrow.down") {
+                            importIPAIntoLibrary(url)
+                            actionTarget = nil
+                        }
+                    }
                 }
                 Button("选择", systemImage: "checkmark.circle") {
                     selectionMode = true
@@ -547,6 +553,20 @@ private struct FilesDirectoryView: View {
     private func toggleSelection(_ url: URL) {
         if selectedPaths.contains(url.path) { selectedPaths.remove(url.path) }
         else { selectedPaths.insert(url.path) }
+    }
+
+    /// Uses Signly's native package-import pipeline, matching the app-library import flow.
+    private func importIPAIntoLibrary(_ url: URL) {
+        let manager = DownloadManager.shared
+        let id = "FeatherManualDownload_File_\(UUID().uuidString)"
+        let download = manager.startArchive(from: url, id: id)
+        do {
+            try manager.handlePachageFile(url: url, dl: download)
+            message = "已提交 IPA 导入：\(url.lastPathComponent)"
+        } catch {
+            manager.cancelDownload(download)
+            message = "IPA 导入失败：\(error.localizedDescription)"
+        }
     }
 
     private func importFiles(_ urls: [URL]) {
