@@ -28,7 +28,7 @@ enum TabEnum: String, CaseIterable, Hashable {
 		case .files: return "folder"
 		case .sources: return "square.stack.3d.up"
 		case .library: return "pencil.circle.fill"
-		case .settings: return "pencil.circle.fill"
+		case .settings: return "gearshape.fill"
 		case .certificates: return "person.text.rectangle"
 		}
 	}
