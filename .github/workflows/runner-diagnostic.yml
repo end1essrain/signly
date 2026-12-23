@@ -5,22 +5,26 @@ on:
     branches:
       - diag/runner-check
 
+env:
+  VERSION: ${{ github.ref_name }}
+
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   runner-check:
     runs-on: macos-15-intel
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
-      - name: Confirm runner allocation
+      - name: Checkout with submodules (Release-equivalent)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: 'true'
+      - name: Confirm runner and toolchain
         run: |
-          echo "Runner allocated successfully"
           echo "Runner: $RUNNER_NAME"
           echo "OS: $RUNNER_OS"
           uname -a
-      - name: Check Xcode 26.3 and iOS SDK 26.2
-        run: |
           sudo xcode-select -s /Applications/Xcode_26.3.app
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
