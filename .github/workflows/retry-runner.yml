@@ -1,0 +1,66 @@
+name: Retry macOS Runner acquisition
+
+on:
+  workflow_run:
+    workflows:
+      - Release
+    types:
+      - completed
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry-runner:
+    if: >-
+      github.event.workflow_run.run_attempt < 4 &&
+      (github.event.workflow_run.conclusion == 'cancelled' ||
+       github.event.workflow_run.conclusion == 'failure')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retry only when GitHub never assigned a runner
+        uses: actions/github-script@60a0d83039c74a4aee543508d2ffcb1c3799cdea # v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
+
+            // Do not react to other workflows or runs from another repository.
+            if (run.name !== 'Release' || run.repository.full_name !== `${owner}/${repo}`) {
+              core.info('Not the Signly Release workflow; skipping.');
+              return;
+            }
+
+            const response = await github.rest.actions.listJobsForWorkflowRun({
+              owner,
+              repo,
+              run_id: run.id,
+              filter: 'latest',
+              per_page: 100,
+            });
+
+            const candidates = response.data.jobs.filter(job =>
+              job.status === 'completed' &&
+              (job.conclusion === 'cancelled' || job.conclusion === 'failure') &&
+              (!job.runner_id || job.runner_id === 0) &&
+              Array.isArray(job.steps) &&
+              job.steps.length === 0
+            );
+
+            if (candidates.length !== 1) {
+              core.info(`Found ${candidates.length} runner-acquisition candidates; expected exactly one. No retry.`);
+              return;
+            }
+
+            const job = candidates[0];
+            core.info(`Runner was never assigned to job ${job.id}. Waiting 90 seconds before retry.`);
+            await new Promise(resolve => setTimeout(resolve, 90_000));
+
+            await github.rest.actions.reRunJobForWorkflowRun({
+              owner,
+              repo,
+              job_id: job.id,
+            });
+
+            core.info(`Requested retry for job ${job.id}. This is attempt ${run.run_attempt + 1} of at most 4.`);
