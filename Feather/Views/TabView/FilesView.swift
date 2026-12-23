@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct FilesView: View {
     private var root: URL {
@@ -34,39 +35,62 @@ private struct FilesDirectoryView: View {
     var body: some View {
         List {
             if filteredItems.isEmpty {
-                Text(searchText.isEmpty ? "文件夹为空" : "没有找到文件").foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 32)
-            }
-            ForEach(filteredItems, id: \.path) { url in
-                let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-                Group {
-                    if isDirectory {
-                        NavigationLink {
-                            FilesDirectoryView(directory: url)
-                        } label: {
-                            Label(url.lastPathComponent, systemImage: "folder.fill")
-                        }
-                    } else {
-                        HStack {
-                            Label(url.lastPathComponent, systemImage: "doc")
-                            Spacer()
-                            ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
-                        }
+                VStack(spacing: 12) {
+                    Image(systemName: "folder")
+                        .font(.system(size: 38, weight: .regular))
+                        .foregroundStyle(.secondary)
+                    Text(searchText.isEmpty ? "文件夹为空" : "没有找到文件")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(.primary)
+                    if searchText.isEmpty {
+                        Text("点击右上角 + 号导入文件 或新建文件和文件夹")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
                     }
                 }
-                .contextMenu {
-                    if !isDirectory {
-                        ShareLink(item: url) { Label("分享", systemImage: "square.and.arrow.up") }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 44)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            } else {
+                ForEach(filteredItems, id: \.path) { url in
+                    let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                    Group {
+                        if isDirectory {
+                            NavigationLink {
+                                FilesDirectoryView(directory: url)
+                            } label: {
+                                Label(url.lastPathComponent, systemImage: "folder.fill")
+                            }
+                        } else {
+                            HStack {
+                                Label(url.lastPathComponent, systemImage: fileIcon(for: url))
+                                Spacer()
+                                ShareLink(item: url) {
+                                    Image(systemName: "square.and.arrow.up")
+                                }
+                            }
+                        }
                     }
-                    Button("删除", systemImage: "trash", role: .destructive) { remove(url) }
-                }
-                .swipeActions {
-                    Button(role: .destructive) { remove(url) } label: {
-                        Label("删除", systemImage: "trash")
+                    .contextMenu {
+                        if !isDirectory {
+                            ShareLink(item: url) { Label("分享", systemImage: "square.and.arrow.up") }
+                        }
+                        Button("删除", systemImage: "trash", role: .destructive) { remove(url) }
                     }
+                    .swipeActions {
+                        Button(role: .destructive) { remove(url) } label: {
+                            Label("删除", systemImage: "trash")
+                        }
+                    }
+                    .listRowBackground(Color.clear)
                 }
             }
         }
-        .listStyle(.insetGrouped)
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.clear)
         .navigationTitle(isRoot ? "文件" : directory.lastPathComponent)
         .searchable(text: $searchText, prompt: "搜索文件")
         .toolbar {
@@ -90,22 +114,25 @@ private struct FilesDirectoryView: View {
                 }
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
-            do {
-                for source in try result.get() {
-                    let access = source.startAccessingSecurityScopedResource()
-                    defer { if access { source.stopAccessingSecurityScopedResource() } }
-                    try FileManager.default.copyItem(at: source, to: uniqueURL(source.lastPathComponent))
-                }
-                refresh()
-            } catch { errorMessage = error.localizedDescription }
+        // UIDocumentPicker creates an app-owned copy before returning URLs.
+        // This avoids the security-scoped URL access failure seen with fileImporter.
+        .sheet(isPresented: $importing) {
+            SignlyDocumentPicker { urls in
+                importing = false
+                importFiles(urls)
+            }
+            .ignoresSafeArea()
         }
         .sheet(isPresented: $creating) {
             NavigationStack {
                 Form {
                     TextField(isFolder ? "文件夹名称" : "文件名称", text: $newName)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                     if !isFolder {
-                        TextEditor(text: $newContents).frame(minHeight: 180)
+                        Section("文件内容") {
+                            TextEditor(text: $newContents).frame(minHeight: 160)
+                        }
                     }
                 }
                 .navigationTitle(isFolder ? "新建文件夹" : "新建文件")
@@ -129,12 +156,33 @@ private struct FilesDirectoryView: View {
         .onAppear(perform: refresh)
     }
 
+    private func importFiles(_ urls: [URL]) {
+        var failures: [String] = []
+        for source in urls {
+            do {
+                let destination = uniqueURL(source.lastPathComponent)
+                try FileManager.default.copyItem(at: source, to: destination)
+            } catch {
+                failures.append("\(source.lastPathComponent)：\(error.localizedDescription)")
+            }
+        }
+        refresh()
+        if !failures.isEmpty { errorMessage = failures.joined(separator: "\n") }
+    }
+
     private func refresh() {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            items = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
-                .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-        } catch { errorMessage = error.localizedDescription }
+            items = try FileManager.default.contentsOfDirectory(
+                at: directory,
+                includingPropertiesForKeys: [.isDirectoryKey, .fileSizeKey],
+                options: [.skipsHiddenFiles]
+            ).sorted {
+                $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func uniqueURL(_ name: String) -> URL {
@@ -143,7 +191,8 @@ private struct FilesDirectoryView: View {
         let stem = candidate.deletingPathExtension().lastPathComponent
         var index = 2
         while FileManager.default.fileExists(atPath: candidate.path) {
-            candidate = directory.appendingPathComponent("\(stem) \(index)").appendingPathExtension(ext)
+            let next = ext.isEmpty ? "\(stem) \(index)" : "\(stem) \(index).\(ext)"
+            candidate = directory.appendingPathComponent(next)
             index += 1
         }
         return candidate
@@ -151,23 +200,73 @@ private struct FilesDirectoryView: View {
 
     private func createItem() {
         let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        let url = uniqueURL(name)
+        guard !name.isEmpty, !name.contains("/"), !name.contains("\\") else { return }
         do {
+            let url = uniqueURL(name)
             if isFolder {
                 try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
             } else {
-                try Data(newContents.utf8).write(to: url, options: .withoutOverwriting)
+                try Data(newContents.utf8).write(to: url, options: .atomic)
             }
             creating = false
             refresh()
-        } catch { errorMessage = error.localizedDescription }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 
     private func remove(_ url: URL) {
         do {
             try FileManager.default.removeItem(at: url)
             refresh()
-        } catch { errorMessage = error.localizedDescription }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func fileIcon(for url: URL) -> String {
+        switch url.pathExtension.lowercased() {
+        case "ipa", "zip": return "doc.zipper"
+        case "pdf": return "doc.richtext"
+        case "png", "jpg", "jpeg", "heic", "gif": return "photo"
+        case "mp4", "mov": return "video"
+        case "txt", "md", "rtf": return "doc.text"
+        default: return "doc"
+        }
+    }
+}
+
+private struct SignlyDocumentPicker: UIViewControllerRepresentable {
+    let onPick: ([URL]) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = true
+        picker.shouldShowFileExtensions = true
+        return picker
+    }
+
+    func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: ([URL]) -> Void
+
+        init(onPick: @escaping ([URL]) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard !urls.isEmpty else { return }
+            onPick(urls)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onPick([])
+        }
     }
 }
