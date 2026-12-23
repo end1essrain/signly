@@ -17,15 +17,15 @@ struct FilesView: View {
     var body: some View {
         NavigationStack(path: $navigationPath) {
             FilesDirectoryView(
-                directory: workspace,
                 transferState: transferState,
+                directory: workspace,
                 isRoot: true,
                 onOpenDirectory: { navigationPath.append($0) }
             )
             .navigationDestination(for: URL.self) { directory in
                 FilesDirectoryView(
-                    directory: directory,
                     transferState: transferState,
+                    directory: directory,
                     onOpenDirectory: { navigationPath.append($0) }
                 )
             }
