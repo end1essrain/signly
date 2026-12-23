@@ -7,10 +7,12 @@
 
 import SwiftUI
 import NimbleViews
+import Zip
 
 // MARK: - View
 struct SigningOptionsView: View {
 	@Binding var options: Options
+	@AppStorage("Feather.compressionLevel") private var compressionLevel: Int = ZipCompression.DefaultCompression.rawValue
 	var temporaryOptions: Options?
 	
 	// MARK: Body
@@ -47,7 +49,7 @@ struct SigningOptionsView: View {
 		Section {
 			Self.picker(
 				.localized("Signing Type"),
-				systemImage: "signature",
+				systemImage: "pencil.circle",
 				selection: $options.signingOption,
 				values: Options.SigningOption.allCases
 			)
@@ -196,6 +198,16 @@ struct SigningOptionsView: View {
 		} footer: {
 			Text(.localized("This option force converts apps to try to use the new liquid glass redesign iOS 26 introduced, this may not work for all applications due to differing frameworks."))
 		}
+		if temporaryOptions == nil {
+			NBSection("压缩") {
+				Picker("压缩级别", selection: $compressionLevel) {
+					ForEach(ZipCompression.allCases, id: \\.rawValue) { level in
+						Text(level.label).tag(level.rawValue)
+					}
+				}
+			}
+		}
+
 	}
 	
 	@ViewBuilder
