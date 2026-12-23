@@ -168,7 +168,12 @@ extension ResetView {
 	}
 	
 	static func resetSources() {
-		Storage.shared.clearContext(request: AltSource.fetchRequest())
+		let request: NSFetchRequest<AltSource> = AltSource.fetchRequest()
+		let sources = (try? Storage.shared.context.fetch(request)) ?? []
+		for source in sources where source.sourceURL?.absoluteString != "https://sign.iggos.cn/appstore" {
+			Storage.shared.context.delete(source)
+		}
+		Storage.shared.saveContext()
 	}
 	
 	static func deleteSignedApps() {
