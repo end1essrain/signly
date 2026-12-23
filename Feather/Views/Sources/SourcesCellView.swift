@@ -32,13 +32,12 @@ struct SourcesCellView: View {
 				: nil
 		)
 		.swipeActions {
-			_actions(for: source)
+			if source.sourceURL?.absoluteString != "https://sign.iggos.cn/appstore" { _actions(for: source) }
 			_contextActions(for: source)
 		}
 		.contextMenu {
 			_contextActions(for: source)
-			Divider()
-			_actions(for: source)
+			if source.sourceURL?.absoluteString != "https://sign.iggos.cn/appstore" { Divider(); _actions(for: source) }
 		}
 	}
 }
