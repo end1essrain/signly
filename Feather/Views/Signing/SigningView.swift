@@ -45,7 +45,7 @@ struct SigningView: View {
 		
 	// MARK: Body
 	var body: some View {
-		NBNavigationView("", displayMode: .inline) {
+		NBNavigationView("签名", displayMode: .inline) {
 			Form {
 				_customizationOptions(for: app)
 				_cert()
@@ -80,10 +80,7 @@ struct SigningView: View {
 			.toolbar {
 				NBToolbarButton(role: .dismiss)
 				ToolbarItem(placement: .principal) {
-					Image("Glyph")
-						.resizable()
-						.scaledToFit()
-						.frame(height: 38)
+					Text("签名").font(.headline.weight(.semibold))
 				}
 				NBToolbarButton(
 					.localized("Reset"),
