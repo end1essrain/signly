@@ -175,14 +175,15 @@ struct LibraryView: View {
 						.accessibilityLabel(.localized("Check for Updates"))
 					}
 					
-					NBToolbarMenu(
-						systemImage: "plus",
-						style: .icon,
-						placement: .topBarTrailing
-					) {
-						_importActions()
+					ToolbarItem(placement: .topBarTrailing) {
+						Menu {
+							_importActions()
+						} label: {
+							Image(systemName: "plus")
+								.font(.system(size: 18, weight: .bold))
+						}
+						.accessibilityLabel(.localized("Import"))
 					}
-					.font(.system(size: 18, weight: .bold))
 				}
 			}
 			.environment(\.editMode, $_editMode)
