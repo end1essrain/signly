@@ -16,7 +16,7 @@ struct ConfigurationView: View {
 	
 	// MARK: Body
 	var body: some View {
-		NBList(.localized("Signing Options")) {
+		NBList("签名配置") {
 			Section {
 				NavigationLink(destination: ConfigurationDictView(
 					title: .localized("Display Names"),
