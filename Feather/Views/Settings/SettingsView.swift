@@ -42,8 +42,8 @@ struct SettingsView: View {
 				NBSection("设备 UDID") {
 					TextField("输入或粘贴 UDID", text: $_deviceUDID).textInputAutocapitalization(.characters).autocorrectionDisabled()
 					HStack(spacing: 12) {
-						Button("获取 UDID", systemImage: "arrow.down.circle") { UIApplication.open(URL(string: "https://p12.iggos.cn/udid.mobileconfig")!) }.buttonStyle(.borderedProminent)
-						Button("粘贴", systemImage: "doc.on.clipboard") { _deviceUDID = UIPasteboard.general.string ?? _deviceUDID }.buttonStyle(.bordered)
+						Button("获取 UDID", systemImage: "arrow.down.circle") { UIApplication.open(URL(string: "https://p12.iggos.cn/udid.mobileconfig")!) }.buttonStyle(.borderedProminent).frame(maxWidth: .infinity)
+						Button("粘贴", systemImage: "doc.on.clipboard") { _deviceUDID = UIPasteboard.general.string ?? _deviceUDID }.buttonStyle(.bordered).frame(maxWidth: .infinity)
 					}.frame(maxWidth: .infinity)
 				}
 				Section { NavigationLink(destination: AboutView()) { Label("关于", systemImage: "info.circle") } }
