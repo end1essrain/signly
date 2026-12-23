@@ -201,7 +201,7 @@ struct SigningOptionsView: View {
 		if temporaryOptions == nil {
 			NBSection("压缩") {
 				Picker("压缩级别", selection: $compressionLevel) {
-					ForEach(ZipCompression.allCases, id: \\.rawValue) { level in
+					ForEach(ZipCompression.allCases, id: \.rawValue) { level in
 						Text(level.label).tag(level.rawValue)
 					}
 				}
