@@ -1,0 +1,27 @@
+name: Runner diagnostic
+
+on:
+  push:
+    branches:
+      - diag/runner-check
+
+permissions:
+  contents: read
+
+jobs:
+  runner-check:
+    runs-on: macos-15-intel
+    timeout-minutes: 10
+    steps:
+      - name: Confirm runner allocation
+        run: |
+          echo "Runner allocated successfully"
+          echo "Runner: $RUNNER_NAME"
+          echo "OS: $RUNNER_OS"
+          uname -a
+      - name: Check Xcode 26.3 and iOS SDK 26.2
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos --show-sdk-build-version
