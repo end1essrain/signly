@@ -41,12 +41,17 @@ struct SettingsView: View {
 			Form {
 				NBSection("设备 UDID") {
 					TextField("输入或粘贴 UDID", text: $_deviceUDID).textInputAutocapitalization(.characters).autocorrectionDisabled()
-					HStack(spacing: 12) {
-						Button("获取 UDID", systemImage: "arrow.down.circle") { UIApplication.open(URL(string: "https://p12.iggos.cn/udid.mobileconfig")!) }.buttonStyle(.borderedProminent).frame(maxWidth: .infinity)
-						Button("粘贴", systemImage: "doc.on.clipboard") { _deviceUDID = UIPasteboard.general.string ?? _deviceUDID }.buttonStyle(.bordered).frame(maxWidth: .infinity)
-					}.frame(maxWidth: .infinity)
+					HStack(spacing: 8) {
+						Button { UIApplication.open(URL(string: "https://p12.iggos.cn/udid.mobileconfig")!) } label: {
+							Text("获取 UDID").font(.system(size: 13, weight: .bold)).frame(minWidth: 92).padding(.horizontal, 10).padding(.vertical, 7)
+						}.buttonStyle(.plain).foregroundStyle(.white).background(Color.accentColor, in: RoundedRectangle(cornerRadius: 10))
+						Button { _deviceUDID = UIPasteboard.general.string ?? _deviceUDID } label: {
+							Text("粘贴").font(.system(size: 13, weight: .bold)).frame(minWidth: 64).padding(.horizontal, 10).padding(.vertical, 7)
+						}.buttonStyle(.plain).foregroundStyle(Color.accentColor).background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+						Spacer(minLength: 0)
+					}.frame(maxWidth: .infinity, alignment: .leading)
 				}
-				Section { NavigationLink(destination: AboutView()) { Label("关于", systemImage: "info.circle") } }
+				
                 
 				Section {
 					NavigationLink(destination: AppearanceView()) {
@@ -73,16 +78,13 @@ struct SettingsView: View {
                 
 				NBSection(.localized("Features")) {
 					NavigationLink(destination: ConfigurationView()) {
-						Label(.localized("Signing Options"), systemImage: "signature")
-					}
-					NavigationLink(destination: ArchiveView()) {
-						Label(.localized("Archive & Compression"), systemImage: "archivebox")
+						Label("签名配置", systemImage: "pencil.circle")
 					}
 					NavigationLink(destination: InstallationView()) {
 						Label(.localized("Installation"), systemImage: "arrow.down.circle")
 					}
 				} footer: {
-					Text(.localized("Configure the apps way of installing, its zip compression levels, and custom modifications to apps."))
+					Text(.localized("Configure signing behavior and installation options."))
 				}
                 
 				Section {
@@ -92,6 +94,8 @@ struct SettingsView: View {
 				} footer: {
 					Text(.localized("Reset the applications sources, certificates, apps, and general contents."))
 				}
+
+				Section { NavigationLink(destination: AboutView()) { Label("关于", systemImage: "info.circle") } }
 			}
 		}
 	}
