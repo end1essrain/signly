@@ -34,7 +34,7 @@ struct FilesView: View {
 }
 
 private struct FilesDirectoryView: View {
-    @EnvironmentObject private var transferState: SignlyFilesTransferState
+    @ObservedObject var transferState: SignlyFilesTransferState
     let directory: URL
     let isRoot: Bool
     let onOpenDirectory: (URL) -> Void
