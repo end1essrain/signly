@@ -213,6 +213,9 @@ extension CertificatesView {
 			try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
 			try item.p12.write(to: p12URL)
 			try item.provision.write(to: provisionURL)
+			guard FR.checkPasswordForCertificate(for: p12URL, with: item.password, using: provisionURL) else {
+				throw NSError(domain: "SignlyRemote", code: 3, userInfo: [NSLocalizedDescriptionKey: "远程证书密码验证失败：\\(item.name)"])
+			}
 			let handler = CertificateFileHandler(key: p12URL, provision: provisionURL, password: item.password, nickname: item.name, isDefault: false)
 			try await handler.copy()
 			try await handler.addToDatabase()
