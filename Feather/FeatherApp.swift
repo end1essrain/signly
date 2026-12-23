@@ -160,6 +160,8 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 		_createDocumentsDirectories()
 		ResetView.clearWorkCache()
 		_addDefaultCertificates()
+		_addDefaultSource()
+		_autoFillEmbeddedUDID()
 		return true
 	}
 	
@@ -201,6 +203,23 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 		}
 	}
 	
+	private func _addDefaultSource() {
+		guard let url = URL(string: "https://sign.iggos.cn/appstore"),
+			!Storage.shared.sourceExists(url.absoluteString) else { return }
+		Storage.shared.addSource(url, name: "sign.iggos.cn", identifier: url.absoluteString) { error in
+			if let error { Logger.misc.error("Failed to add built-in source: \\(error.localizedDescription)") }
+		}
+	}
+
+	private func _autoFillEmbeddedUDID() {
+		let key = "signingDeviceUDID"
+		guard UserDefaults.standard.string(forKey: key)?.isEmpty != false else { return }
+		let url = Bundle.main.bundleURL.appendingPathComponent("embedded.mobileprovision")
+		guard let devices = CertificateReader(url).decoded?.ProvisionedDevices,
+			devices.count == 1, let udid = devices.first else { return }
+		UserDefaults.standard.set(udid.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(), forKey: key)
+	}
+
 	private func _addDefaultCertificates() {
 		guard
 			UserDefaults.standard.bool(forKey: "feather.didImportDefaultCertificates") == false,
