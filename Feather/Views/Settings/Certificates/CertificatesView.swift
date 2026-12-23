@@ -192,11 +192,11 @@ extension CertificatesView {
 				throw NSError(domain: "SignlyRemote", code: 1, userInfo: [NSLocalizedDescriptionKey: "代理响应无效或请求失败。"])
 			}
 			var found: [(name: String, p12: Data, provision: Data, password: String)] = []
-			for account in accounts where (account["available"] as? Bool) == true {
+			for (accountIndex, account) in accounts.enumerated() where (account["available"] as? Bool) == true {
 				guard let cert = account["certificate"] as? [String: Any],
 					let p12String = cert["p12"] as? String, let p12 = Data(base64Encoded: p12String),
 					let profileString = cert["mobileprovision"] as? String, let profile = Data(base64Encoded: profileString) else { continue }
-				let name = "账号\(found.count + 1)"
+				let name = "账号\(accountIndex + 1)"
 				if let state = cert["state"] as? Bool, !state { continue }
 				if let status = cert["status"] as? String, status != "normal" { continue }
 				found.append((name, p12, profile, (cert["p12_password"] as? String) ?? "1"))
