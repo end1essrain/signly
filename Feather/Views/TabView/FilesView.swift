@@ -36,7 +36,7 @@ struct FilesView: View {
 private struct FilesDirectoryView: View {
     @ObservedObject var transferState: SignlyFilesTransferState
     let directory: URL
-    let isRoot: Bool
+    var isRoot = false
     let onOpenDirectory: (URL) -> Void
 
     @State private var items: [URL] = []
