@@ -9,6 +9,9 @@ on:
 env:
   VERSION: ${{ github.ref_name }}
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15-intel
@@ -34,25 +37,25 @@ jobs:
         run: |
           make
 
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: signly-build-${{ github.run_number }}
-          path: |
-            packages/*.ipa
-            packages/*.zip
-          if-no-files-found: error
-          retention-days: 14
+      - name: Name IPA with build number
+        run: |
+          IPA="packages/Feather.ipa"
+          test -f "$IPA"
+          unzip -p "$IPA" Payload/Feather.app/Info.plist > /tmp/signly-Info.plist
+          APP_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' /tmp/signly-Info.plist)
+          NEW_NAME="signly_${APP_VERSION}_${GITHUB_RUN_NUMBER}.ipa"
+          mv "$IPA" "packages/$NEW_NAME"
+          echo "IPA_FILE=packages/$NEW_NAME" >> "$GITHUB_ENV"
+          echo "Created $NEW_NAME"
 
       - name: Create Release
-        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v3.0.2
         with:
-          name: Feather ${{ env.VERSION }}
-          tag_name: ${{ env.VERSION }}
+          name: Signly ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('Build {0}', github.run_number) }}
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
           prerelease: false
           draft: true
           files: |
-            packages/*
+            packages/*.ipa
         env:
-          GITHUB_TOKEN: ${{ env.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
